@@ -4,17 +4,22 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>宝记 · 宝宝成长记录</title>
-  <link rel="stylesheet" href="/static/style.css" />
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon" />
+  <link rel="manifest" href="/static/manifest.json" />
+  <meta name="theme-color" content="#4a90d9" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="宝记" />
+  <link rel="stylesheet" href="/static/style.css?v=__APPVER__" />
 </head>
 <body>
   <!-- 登录 -->
   <div id="login">
     <div class="box">
-      <h1>⚫ 宝记</h1>
+      <h1><img class="brand-mark" src="/static/icon-192.png" alt="宝记">宝记</h1>
       <p>家庭局域网宝宝成长记录</p>
       <input id="pwd" type="password" placeholder="请输入访问口令" autocomplete="current-password" />
       <button class="btn" id="loginBtn">进入</button>
-      <p style="margin-top:12px;font-size:12px;">默认口令 baby1234，请尽快在 .env 中修改</p>
     </div>
   </div>
 
@@ -22,7 +27,7 @@
   <div id="app">
     <div class="app-shell">
       <aside class="sidebar">
-        <div class="brand">⚫ 宝记</div>
+        <div class="brand"><img class="brand-mark" src="/static/icon-192.png" alt="宝记">宝记</div>
         <div id="nav"></div>
         <div style="margin-top:auto;">
           <div class="nav-item" id="logoutBtn"><span class="ico">🚪</span><span>退出登录</span></div>
@@ -33,6 +38,7 @@
         <div class="topbar">
           <span id="babyTag" class="tag"></span>
           <span id="dolTag" class="tag"></span>
+          <span id="roleTag"></span>
           <button id="topSettings" class="top-settings" title="设置">⚙️</button>
         </div>
         <div class="main" id="view"></div>
@@ -45,7 +51,11 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="/static/vendor/echarts.min.js"></script>
-  <script src="/static/app.js"></script>
+  <!-- 进入应用时的过渡遮罩：登录成功 → 首屏渲染完成期间盖在界面上，避免"点了没反应" -->
+  <div id="bootMask"><div class="spin big"></div><div id="bootTxt">正在进入宝记…</div></div>
+
+  <!-- ECharts 改为按需在「生长曲线」页懒加载，避免首屏多拉 ~1MB -->
+  <script>window.__BJ_VER__ = "__APPVER__";</script>
+  <script src="/static/app.js?v=__APPVER__"></script>
 </body>
 </html>

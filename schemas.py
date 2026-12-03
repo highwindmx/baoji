@@ -57,6 +57,7 @@ class FeedingSessionOut(BaseModel):
     note: str = ""
     logs: list[FeedingLogOut] = []
     created_at: datetime
+    merged: bool = False   # 本次录入是否并入已存在的同一时间会话（前端做提示用）
 
     @computed_field
     @property
@@ -100,9 +101,12 @@ class DiaperCreate(BaseModel):
     baby_id: Optional[int] = None
     diaper_type: str          # wet/poop/mixed
     time: Optional[datetime] = None   # 实际更换时间（空则记创建时间）
-    stool_desc: str = ""      # 便便描述（颜色+性状合并）
+    stool_desc: str = ""      # 便便描述（颜色+性状合并，保留兼容）
     photo_filename: str = ""  # 尿布照片文件名（可选）
     note: str = ""
+    urine_nature: str = "清澈透明"   # 尿性质（默认清澈透明）
+    stool_shape: Optional[str] = None  # 便形状：软块状/软膏状/蛋花状/水状/其他
+    has_milk_curd: bool = False        # 有无奶瓣
 
 
 class DiaperOut(BaseModel):
@@ -113,6 +117,9 @@ class DiaperOut(BaseModel):
     stool_desc: str = ""
     photo_filename: str = ""
     note: str = ""
+    urine_nature: str = "清澈透明"
+    stool_shape: Optional[str] = None
+    has_milk_curd: bool = False
     created_at: datetime
 
 
@@ -133,6 +140,25 @@ class MedicationOut(BaseModel):
     dose: str = ""
     time: datetime
     next_dose_at: Optional[datetime] = None
+    note: str = ""
+    created_at: datetime
+
+
+# ---------- Supplement（补剂：喂养页录入，与用药区分） ----------
+class SupplementCreate(BaseModel):
+    baby_id: Optional[int] = None
+    name: str                 # 药剂/补剂名（维生素D、益生菌、钙剂等）
+    dose: str = ""            # 剂量
+    time: datetime            # 服用时间
+    note: str = ""
+
+
+class SupplementOut(BaseModel):
+    id: int
+    baby_id: Optional[int] = None
+    name: str
+    dose: str = ""
+    time: datetime
     note: str = ""
     created_at: datetime
 
@@ -210,6 +236,7 @@ class MilestoneOut(BaseModel):
     date: date
     content: str
     photo_id: Optional[int] = None
+    folder: Optional[str] = None
     created_at: datetime
 
 
@@ -219,6 +246,7 @@ class PhotoOut(BaseModel):
     baby_id: Optional[int] = None
     filename: str
     caption: str = ""
+    event_key: Optional[str] = None
     uploaded_at: datetime
 
 
@@ -233,3 +261,12 @@ class SummaryOut(BaseModel):
     sleep_total_min: int
     diaper_count: int
     diaper_poop: int
+    diaper_wet: int
+    # 概览六项（前一周均值 / 最近一次 / 昨日统计）
+    week_feed_ml_avg: float = 0            # 前一周每日总奶量均值(ml)
+    week_sleep_min_avg: float = 0          # 前一周每日睡眠时长均值(分)
+    last_feed_time: Optional[datetime] = None     # 上一顿喂奶开始时间
+    last_sleep_start: Optional[datetime] = None   # 上一觉开始时间
+    last_sleep_end: Optional[datetime] = None     # 上一觉结束时间（进行中为 None）
+    yesterday_sleep_count: int = 0         # 昨日睡眠次数
+    yesterday_diaper_count: int = 0        # 昨日换尿布次数

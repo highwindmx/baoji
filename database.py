@@ -4,7 +4,7 @@ from datetime import datetime, date
 
 from sqlalchemy import (
     create_engine, Column, Integer, String, Float, DateTime,
-    Date, Boolean, Text, ForeignKey, event, select, text, inspect,
+    Date, Boolean, Text, ForeignKey, event, select, text, inspect, Index,
 )
 from sqlalchemy.orm import declarative_base, sessionmaker
 
@@ -24,6 +24,9 @@ def _set_sqlite_pragma(dbapi_conn, conn_record):
     cursor = dbapi_conn.cursor()
     cursor.execute("PRAGMA journal_mode=WAL;")
     cursor.execute("PRAGMA synchronous=NORMAL;")
+    # 写锁等待 10s：全家多台设备同时录入时，短暂锁冲突直接报 "database is locked" 会丢录入，
+    # 设 busy_timeout 后 SQLite 会自旋等待锁释放（WAL 下写冲突窗口极小，通常毫秒级即拿到）。
+    cursor.execute("PRAGMA busy_timeout=10000;")
     cursor.close()
 
 SessionLocal = sessionmaker(bind=engine, autoflush=False, future=True)
@@ -42,6 +45,7 @@ class Baby(Base):
 class FeedingSession(Base):
     """一场喂养：一个开始时间（+可选结束时间/备注），可记录多种类型、不同奶量。"""
     __tablename__ = "feeding_sessions"
+    __table_args__ = (Index("ix_feeding_sessions_baby_time", "baby_id", "start_time"),)
     id = Column(Integer, primary_key=True, autoincrement=True)
     baby_id = Column(Integer, ForeignKey("babies.id"), nullable=False, index=True)
     start_time = Column(DateTime, nullable=False)
@@ -62,6 +66,7 @@ class FeedingLog(Base):
 
 class Sleep(Base):
     __tablename__ = "sleeps"
+    __table_args__ = (Index("ix_sleeps_baby_time", "baby_id", "start_time"),)
     id = Column(Integer, primary_key=True, autoincrement=True)
     baby_id = Column(Integer, ForeignKey("babies.id"), nullable=False, index=True)
     start_time = Column(DateTime, nullable=False)
@@ -72,18 +77,24 @@ class Sleep(Base):
 
 class Diaper(Base):
     __tablename__ = "diapers"
+    __table_args__ = (Index("ix_diapers_baby_time", "baby_id", "time"),)
     id = Column(Integer, primary_key=True, autoincrement=True)
     baby_id = Column(Integer, ForeignKey("babies.id"), nullable=False, index=True)
     diaper_type = Column(String(10), nullable=False)  # wet/poop/mixed
     time = Column(DateTime, nullable=True)              # 实际更换时间（可空，缺省用 created_at）
-    stool_desc = Column(Text, default="")              # 便便描述（颜色+性状合并）
+    stool_desc = Column(Text, default="")              # 便便描述（颜色+性状合并，保留兼容）
     photo_filename = Column(String(200), default="")   # 尿布照片（可选）
     note = Column(Text, default="")
+    # 细分字段：尿性质（默认清澈透明）、便形状、有无奶瓣
+    urine_nature = Column(String(20), default="清澈透明")   # 清澈透明/淡黄/偏黄/深黄/偏红/浑浊/其他
+    stool_shape = Column(String(20), default=None)         # 软块状/软膏状/蛋花状/水状/其他（NULL=未填）
+    has_milk_curd = Column(Boolean, default=False)         # 有无奶瓣
     created_at = Column(DateTime, default=datetime.utcnow)
 
 
 class Medication(Base):
     __tablename__ = "medications"
+    __table_args__ = (Index("ix_medications_baby_time", "baby_id", "time"),)
     id = Column(Integer, primary_key=True, autoincrement=True)
     baby_id = Column(Integer, ForeignKey("babies.id"), nullable=False, index=True)
     med_name = Column(String(100), nullable=False)
@@ -96,6 +107,7 @@ class Medication(Base):
 
 class Temperature(Base):
     __tablename__ = "temperatures"
+    __table_args__ = (Index("ix_temperatures_baby_time", "baby_id", "time"),)
     id = Column(Integer, primary_key=True, autoincrement=True)
     baby_id = Column(Integer, ForeignKey("babies.id"), nullable=False, index=True)
     value = Column(Float, nullable=False)
@@ -104,8 +116,22 @@ class Temperature(Base):
     created_at = Column(DateTime, default=datetime.utcnow)
 
 
+class Supplement(Base):
+    """补剂（喂养页录入）：维生素D、益生菌、钙剂等，与「用药」(Medication) 区分。"""
+    __tablename__ = "supplements"
+    __table_args__ = (Index("ix_supplements_baby_time", "baby_id", "time"),)
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    baby_id = Column(Integer, ForeignKey("babies.id"), nullable=False, index=True)
+    time = Column(DateTime, nullable=False)            # 服用时间
+    name = Column(String(100), nullable=False)         # 药剂/补剂名
+    dose = Column(String(50), default="")              # 剂量
+    note = Column(Text, default="")
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+
 class Vaccine(Base):
     __tablename__ = "vaccines"
+    __table_args__ = (Index("ix_vaccines_baby_time", "baby_id", "date"),)
     id = Column(Integer, primary_key=True, autoincrement=True)
     baby_id = Column(Integer, ForeignKey("babies.id"), nullable=False, index=True)
     name = Column(String(100), nullable=False)
@@ -118,6 +144,7 @@ class Vaccine(Base):
 
 class Growth(Base):
     __tablename__ = "growths"
+    __table_args__ = (Index("ix_growths_baby_time", "baby_id", "record_date"),)
     id = Column(Integer, primary_key=True, autoincrement=True)
     baby_id = Column(Integer, ForeignKey("babies.id"), nullable=False, index=True)
     record_date = Column(Date, nullable=False)
@@ -130,20 +157,24 @@ class Growth(Base):
 
 class Milestone(Base):
     __tablename__ = "milestones"
+    __table_args__ = (Index("ix_milestones_baby_time", "baby_id", "date"),)
     id = Column(Integer, primary_key=True, autoincrement=True)
     baby_id = Column(Integer, ForeignKey("babies.id"), nullable=False, index=True)
     date = Column(Date, nullable=False)
     content = Column(Text, nullable=False)             # 标题+描述合并
-    photo_id = Column(Integer, ForeignKey("photos.id"), nullable=True)
+    photo_id = Column(Integer, ForeignKey("photos.id"), nullable=True)   # 旧单图关联（已废弃，保留兼容）
+    folder = Column(String(200), nullable=True)        # 事件子文件夹名（文件系统为事实源，此表为缓存）
     created_at = Column(DateTime, default=datetime.utcnow)
 
 
 class Photo(Base):
     __tablename__ = "photos"
+    __table_args__ = (Index("ix_photos_baby_time", "baby_id", "uploaded_at"),)
     id = Column(Integer, primary_key=True, autoincrement=True)
     baby_id = Column(Integer, ForeignKey("babies.id"), nullable=False, index=True)
     filename = Column(String(200), nullable=False)
     caption = Column(Text, default="")
+    event_key = Column(String(200), nullable=True)     # 所属事件子文件夹名；None = 无事件（仅照片墙）
     uploaded_at = Column(DateTime, default=datetime.utcnow)
 
 
@@ -160,7 +191,9 @@ def migrate():
     new_cols = {
         "medications": [("next_dose_at", "DATETIME")],
         "diapers": [("stool_desc", "TEXT"), ("photo_filename", "VARCHAR(200)"), ("time", "DATETIME")],
-        "milestones": [("content", "TEXT")],
+        "milestones": [("content", "TEXT"), ("folder", "VARCHAR(200)")],
+        "photos": [("event_key", "VARCHAR(200)")],
+        "diapers": [("urine_nature", "VARCHAR(20)"), ("stool_shape", "VARCHAR(20)"), ("has_milk_curd", "INTEGER")],
     }
     with engine.begin() as conn:
         for tbl, cols in new_cols.items():
@@ -174,6 +207,15 @@ def migrate():
         # 尿布 time 回填：旧记录无更换时间，用创建时间补齐（避免被日期过滤/排序遗漏）
         try:
             conn.execute(text("UPDATE diapers SET time = created_at WHERE time IS NULL"))
+        except Exception:
+            pass
+        # 尿布细分字段回填默认值（旧记录无尿性质/奶瓣概念 → 给中性默认值，不误导）
+        try:
+            conn.execute(text("UPDATE diapers SET urine_nature = '清澈透明' WHERE urine_nature IS NULL"))
+        except Exception:
+            pass
+        try:
+            conn.execute(text("UPDATE diapers SET has_milk_curd = 0 WHERE has_milk_curd IS NULL"))
         except Exception:
             pass
 

@@ -1,0 +1,32 @@
+{
+  "name": "宝记 · 宝宝成长记录",
+  "short_name": "宝记",
+  "description": "家庭宝宝成长记录：喂养 / 睡眠 / 尿布 / 生长曲线 / 疫苗 / 事件 / 照片墙",
+  "lang": "zh-CN",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#e8f1fb",
+  "theme_color": "#4a90d9",
+  "icons": [
+    {
+      "src": "/static/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/static/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/static/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

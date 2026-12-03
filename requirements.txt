@@ -1,3 +1,5 @@
+# [已废弃] 依赖真源已迁移至 pyproject.toml + uv.lock（uv 管理）。
+# 本文件仅为 tools/smoke_media_test.py 的存在性检查与旧流程参考保留，勿再更新。
 fastapi
 uvicorn[standard]
 sqlalchemy
@@ -7,3 +9,6 @@ python-dotenv
 openpyxl
 reportlab
 Pillow
+watchdog
+# 视频转码与首帧封面（自带 ffmpeg 静态构建，无需单独安装 ffmpeg）
+imageio-ffmpeg

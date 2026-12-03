@@ -34,6 +34,13 @@ body {
 }
 #login h1 { font-size: 22px; margin: 0 0 4px; }
 #login p { color: var(--muted); margin: 0 0 18px; font-size: 13px; }
+/* 品牌标记：用宝宝脸图标替换原来的黑色圆点 ⚫ */
+.brand-mark {
+  width: 1.1em; height: 1.1em; vertical-align: -0.18em; border-radius: 22%;
+  margin-right: 0.3em; box-shadow: 0 1px 2px rgba(0,0,0,.18); object-fit: contain;
+}
+#login h1 .brand-mark { width: 1.3em; height: 1.3em; vertical-align: -0.28em; }
+.dol-banner .brand-mark { width: 1.15em; height: 1.15em; vertical-align: -0.2em; border-radius: 50%; }
 #login input {
   width: 100%; padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px; font-size: 15px;
   margin-bottom: 12px;
@@ -76,6 +83,13 @@ body {
 /* ---------- 卡片/表单 ---------- */
 .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); padding: 18px; margin-bottom: 16px; }
 .card h2 { margin: 0 0 14px; font-size: 17px; }
+/* 图卡标题行（标题 + 近7/30天切换） */
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+.card-head h2 { margin: 0; }
+.range-bar { display: inline-flex; border: 1px solid var(--border, #e2e6ee); border-radius: 8px; overflow: hidden; }
+.range-bar .rb { border: 0; background: transparent; padding: 4px 10px; font-size: 12px; color: var(--muted, #6b7280); cursor: pointer; }
+.range-bar .rb + .rb { border-left: 1px solid var(--border, #e2e6ee); }
+.range-bar .rb.on { background: var(--accent, #4a90d9); color: #fff; }
 .row { display: flex; flex-wrap: wrap; gap: 12px; }
 .field { display: flex; flex-direction: column; gap: 5px; flex: 1 1 140px; }
 .field label { font-size: 13px; color: var(--muted); }
@@ -83,6 +97,11 @@ body {
   padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; font-size: 14px; background: #fff; font-family: inherit;
 }
 .field textarea { resize: vertical; min-height: 56px; }
+/* checkbox 专用：豁免通用 .field input 的「文本框」样式（否则会被拉伸成大方块并挤换行内文字） */
+.field input[type="checkbox"] { width: 18px; height: 18px; padding: 0; margin: 0; border: 1px solid var(--border); border-radius: 4px; flex: none; accent-color: var(--primary); cursor: pointer; }
+/* 勾选控件行：与兄弟字段「label 在上、控件在下」保持同一基线，文字不换行 */
+.check-box { display: flex; align-items: center; min-height: 40px; }
+.check-box span { font-size: 14px; color: var(--text); white-space: nowrap; }
 .form-actions { margin-top: 12px; display: flex; gap: 10px; }
 
 .list { display: flex; flex-direction: column; gap: 10px; }
@@ -97,12 +116,40 @@ body {
 .tag.poop { background: #fff3e0; color: #d98a2b; }
 .tag.wet { background: #e8f1fb; color: #4a90d9; }
 .tag.mixed { background: #f3e8fb; color: #9b59b6; }
+.tag.curd { background: #e6f7ec; color: #2e9e63; }
 .empty { color: var(--muted); text-align: center; padding: 24px 0; font-size: 14px; }
+
+/* ---------- 加载中提示（慢速远程访问时避免空白/旧内容） ---------- */
+.loading { display: flex; align-items: center; justify-content: center; gap: 10px;
+  color: var(--muted); padding: 28px 0; font-size: 14px; }
+.loading.full { min-height: 50vh; }
+.loading .spin { width: 18px; height: 18px; border: 2px solid var(--border);
+  border-top-color: var(--primary); border-radius: 50%; animation: bj-spin .7s linear infinite; }
+@keyframes bj-spin { to { transform: rotate(360deg); } }
+
+/* ---------- 登录/进入应用的加载反馈 ---------- */
+/* 全屏过渡遮罩：登录成功后盖在登录页与应用骨架之上，首屏渲染完成才撤下 */
+#bootMask { position: fixed; inset: 0; z-index: 60; display: none;
+  flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+  background: linear-gradient(135deg, #e8f1fb 0%, #fdeef1 100%);
+  color: var(--muted); font-size: 14px; }
+#bootMask .spin.big { width: 34px; height: 34px; border-width: 3px; }
+/* 按钮加载态：登录请求在途时禁用（防连点）并显示 spinner */
+.btn.busy { pointer-events: none; opacity: .8; }
+.btn.busy .spin { width: 16px; height: 16px; border: 2px solid rgba(255,255,255,.45);
+  border-top-color: #fff; border-radius: 50%; display: inline-block;
+  vertical-align: -3px; margin-right: 6px; animation: bj-spin .7s linear infinite; }
+
+/* 长列表渲染优化：屏幕外条目延迟渲染，历史很多时滚动更顺 */
+.timeline > .tl-item,
+.gallery > .ph,
+.list > .item { content-visibility: auto; contain-intrinsic-size: auto 92px; }
 
 /* ---------- 概览 ---------- */
 .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; }
 .stat { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); }
-.stat .num { font-size: 26px; font-weight: 700; color: var(--primary); }
+.stat .num { font-size: 24px; font-weight: 700; color: var(--primary); white-space: nowrap; }
+.stat .num.sm { font-size: 15px; line-height: 1.45; }
 .stat .lbl { font-size: 13px; color: var(--muted); margin-top: 4px; }
 .dol-banner { background: linear-gradient(135deg, #4a90d9, #6fb1e0); color: #fff; border-radius: var(--radius); padding: 18px 20px; margin-bottom: 16px; }
 .dol-banner .big { font-size: 30px; font-weight: 800; }
@@ -186,12 +233,16 @@ body {
 }
 .viewer-btn:hover { background: rgba(255, 255, 255, .22); }
 .viewer-body { flex: 1; position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; }
-.viewer-body img, .viewer-body video { max-width: 100%; max-height: 100%; object-fit: contain; }
+.viewer-body img, .viewer-body video { max-width: 100%; max-height: 100%; object-fit: contain; user-select: none; -webkit-user-select: none; -webkit-user-drag: none; touch-action: none; transform-origin: center center; }
 .viewer-nav {
   position: absolute; top: 0; bottom: 0; width: 28%; display: flex; align-items: center; justify-content: center;
   color: rgba(255, 255, 255, .8); font-size: 40px; cursor: pointer; user-select: none; opacity: 0; transition: opacity .15s;
 }
 .viewer-nav:hover { opacity: 1; }
+/* 触屏无 hover：让左右翻页热区常驻半透明可见，点屏幕左右即可翻页（即使已放大） */
+@media (hover: none) and (pointer: coarse) {
+  .viewer-nav { opacity: .32; }
+}
 .viewer-nav.prev { left: 0; }
 .viewer-nav.next { right: 0; }
 .viewer-count { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); color: rgba(255,255,255,.7); font-size: 12px; }
@@ -205,13 +256,53 @@ body {
 .day-nav { margin-bottom: 16px; }
 .dn-row { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
 .dn-row input[type="date"] { flex: 1; min-width: 0; }
+/* 自定义日期时间滚轮选择器：触发按钮 + 底部抽屉滚轮 */
+.bj-dt-trigger {
+  width: 100%; text-align: left; padding: 11px 12px; font-size: 15px; font-family: inherit;
+  border: 1px solid var(--border, #e2e6ee); border-radius: 10px; background: #fff; color: #2a2f3a; cursor: pointer;
+}
+.bj-dt-trigger[data-empty="1"] { color: #9aa3b2; }
+.bj-wheel-mask {
+  position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; z-index: 9999;
+  align-items: flex-end; justify-content: center;
+}
+.bj-wheel-mask.show { display: flex; }
+.bj-wheel-sheet {
+  background: #fff; width: 100%; max-width: 480px; border-radius: 16px 16px 0 0;
+  padding-bottom: max(8px, env(safe-area-inset-bottom)); animation: bjUp .22s ease;
+}
+@keyframes bjUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+.bj-wheel-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; border-bottom: 1px solid #eef1f6; }
+.bj-wheel-title { font-weight: 600; font-size: 15px; color: #2a2f3a; }
+.bj-wheel-cancel, .bj-wheel-ok { border: none; background: none; font-size: 15px; cursor: pointer; padding: 6px 4px; }
+.bj-wheel-cancel { color: #9aa3b2; }
+.bj-wheel-ok { color: #4a90d9; font-weight: 600; }
+.bj-wheel-cols { display: flex; position: relative; height: 220px; }
+.bj-wheel-col { flex: 1; overflow-y: auto; scroll-snap-type: y mandatory; position: relative; -webkit-overflow-scrolling: touch; }
+.bj-wheel-item { height: 40px; display: flex; align-items: center; justify-content: center; scroll-snap-align: center; color: #2a2f3a; font-size: 17px; }
+.bj-wheel-band {
+  position: absolute; left: 6px; right: 6px; top: 50%; height: 40px; transform: translateY(-50%);
+  background: rgba(74,144,217,0.10); border-top: 1px solid rgba(74,144,217,0.22); border-bottom: 1px solid rgba(74,144,217,0.22); pointer-events: none; border-radius: 8px;
+}
 .dn-stats { display: flex; flex-wrap: wrap; gap: 8px; }
 .dn-chip {
   background: var(--bg, #f5f7fa); border: 1px solid var(--border, #e3e8ef);
   border-radius: 10px; padding: 5px 12px; font-size: 13px; color: var(--muted, #5b6472);
 }
 .dn-chip b { font-size: 15px; color: var(--text, #2b2f36); }
+
+/* ---------- 常用补剂快捷选择 ---------- */
+.chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.chip-label { font-size: 12px; color: #8a909a; margin-right: 2px; }
+.chip-btn {
+  border: 1px solid #e1e5ec; background: #f4f7fb; color: #3a6ea5;
+  border-radius: 14px; padding: 4px 12px; font-size: 13px; cursor: pointer;
+  transition: background .15s, border-color .15s;
+}
+.chip-btn:hover { background: #e6eefc; border-color: #b9d2f5; }
+.chip-btn:active { background: #d6e4fb; }
 .chart-sm { width: 100%; height: 220px; }
+.chart-tall { width: 100%; height: 520px; }   /* 睡眠「时长+节律」合一图：双 grid 需要更大高度 */
 
 /* ---------- 移动端防溢出 ---------- */
 body { overflow-x: hidden; }
@@ -239,9 +330,21 @@ body { overflow-x: hidden; }
   .item .actions .btn { padding: 7px 10px; font-size: 12px; }
   .gallery { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
   .btn { padding: 11px 12px; }
+  /* 移动端：原生 datetime-local 控件（日期+时间横排）较宽，并排会右侧截断。
+     让 .row 内字段整列堆叠、各自占满宽度，避免溢出。 */
+  .row { flex-direction: column; }
+  .row .field { flex: 1 1 100%; }
+  .field input[type="datetime-local"],
+  .field input[type="date"] { width: 100%; min-width: 0; }
 }
 
 /* ---------- 顶部设置按钮（移动端主要入口；桌面端也可见） ---------- */
+/* 角色徽标：随时可确认当前登录身份，避免"不知道以哪个角色进来的" */
+.role-badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; line-height: 1.6; }
+.role-badge.admin { background: #e8f3ff; color: #1867c0; }
+.role-badge.parent { background: #e9f7ef; color: #1d7a45; }
+.role-badge.nanny { background: #fff3e0; color: #a05a00; }
+.role-badge.unknown { background: #fdecea; color: #b3261e; }
 .top-settings {
   margin-left: auto; border: 1px solid var(--border); background: #fff; border-radius: 999px;
   width: 34px; height: 34px; font-size: 16px; cursor: pointer; line-height: 1; flex: 0 0 auto;
@@ -270,12 +373,24 @@ body { overflow-x: hidden; }
 .tl-body .tl-desc { font-size: 13px; color: var(--muted); margin-top: 4px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .tl-body .tl-thumb { margin-top: 8px; }
 .tl-body .tl-thumb img, .tl-body .tl-thumb video { width: 88px; height: 88px; object-fit: cover; border-radius: 10px; border: 1px solid var(--border); display: block; background: #000; }
+/* 事件配图网格（一个事件多张媒体） */
+.tl-media { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
+.tl-media .tl-thumb { margin-top: 0; }
+.tl-media .tl-thumb img, .tl-media .tl-thumb video { width: 100%; aspect-ratio: 1; height: auto; }
+.tl-media .tl-more {
+  width: 100%; aspect-ratio: 1; height: auto;
+  display: flex; align-items: center; justify-content: center;
+  border: 1px solid var(--border); border-radius: 10px;
+  background: var(--card); color: var(--muted);
+  font-size: 16px; font-weight: 600; cursor: pointer; padding: 0;
+}
+.tl-media .tl-more:hover { background: var(--bg, #f5f7fa); color: var(--text, #1b2330); }
 .tl-body .tl-actions { display: flex; gap: 6px; margin-top: 8px; }
 .tl-body .tl-actions .btn { width: auto; padding: 6px 12px; font-size: 13px; }
 
 /* ---------- 查看器增强：箭头常显 + 移动端隐藏（滑动为主） ---------- */
 .viewer { overscroll-behavior: contain; }
-.viewer-body { touch-action: pan-y; }
+.viewer-body { touch-action: none; }
 .viewer-body img, .viewer-body video { transition: transform .18s ease; will-change: transform; }
 .viewer-body.dragging img, .viewer-body.dragging video { transition: none; }
 
@@ -289,4 +404,59 @@ body { overflow-x: hidden; }
 /* 无鼠标的触屏设备：隐藏箭头，以滑动手势为主 */
 @media (hover: none) and (pointer: coarse) {
   .viewer-nav { display: none; }
+}
+
+/* ---------- 查看器：加载提示 + 视频按需播放 ---------- */
+.viewer-body .vloading {
+  position: absolute; color: rgba(255, 255, 255, .7); font-size: 13px; letter-spacing: .5px;
+}
+.viewer-body .vplay {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 14px; width: 100%; height: 100%; color: #fff; cursor: pointer;
+}
+.viewer-body .vplay-btn {
+  width: 72px; height: 72px; border-radius: 999px; background: rgba(255, 255, 255, .18);
+  display: flex; align-items: center; justify-content: center; font-size: 30px; padding-left: 5px;
+}
+.viewer-body .vplay-btn:active { background: rgba(255, 255, 255, .32); }
+.viewer-body .vplay-tip { text-align: center; font-size: 13px; line-height: 1.7; opacity: .85; }
+.viewer-body .vplay-tip span { font-size: 12px; opacity: .7; }
+
+/* ---------- 设置页头像 ---------- */
+.avatar-preview {
+  width: 72px; height: 72px; border-radius: 16px; object-fit: cover;
+  background: var(--primary-soft); border: 1px solid rgba(0, 0, 0, .06);
+}
+
+/* ---------- 设置页大文件清单 ---------- */
+.large-list { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.large-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 6px 8px; border-radius: 10px; background: var(--bg);
+}
+.large-item > img {
+  width: 44px; height: 44px; border-radius: 8px; object-fit: cover; flex: 0 0 auto;
+  background: var(--primary-soft);
+}
+.large-meta { flex: 1 1 auto; min-width: 0; }
+.large-name {
+  font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.large-meta .meta { font-size: 12px; margin: 0; }
+
+/* ---------- 角色可见性（体验层收敛；真实授权由后端按 token 角色校验） ----------
+   做法：给 <html> 挂 role-xxx 类，由 CSS 统一隐藏。相比"渲染后 JS 删 DOM"，
+   动态插入的节点（列表「更多」追加的行、挂在 body 上的编辑弹窗）也会自动生效，不会漏。
+   · .write-only      → 父母(parent)只读：整张录入卡片 / 保存按钮全部隐藏
+   · [onclick*=...]   → 列表里的编辑、删除、疫苗登记/取消等写操作按钮
+   · .nanny-hide      → 保姆(nanny)不可见（事件页配图上传） */
+html.role-parent .write-only,
+html.role-parent [onclick*="editRec"],
+html.role-parent [onclick*="del("],
+html.role-parent [onclick*="quickVaccine"],
+html.role-parent [onclick*="completeVaccine"],
+html.role-parent [onclick*="undoVaccine"],
+html.role-parent .fl_del,
+html.role-nanny .nanny-hide {
+  display: none !important;
 }
